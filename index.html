@@ -87,16 +87,17 @@ main { position: relative; z-index: 2; }
 .hero .eyebrow { position: relative; }
 
 /* Overview */
-.overview { padding-block: 18vh 14vh; position: relative; background: linear-gradient(transparent, var(--bg) 30%); }
+.overview { padding-block: 0 14vh; position: relative; background: linear-gradient(transparent, var(--bg) 12%); }
+.ov-pin { height: 230vh; }
+.ov-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-content: center; }
 .ov-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; max-width: 1040px; margin: 0 auto; }
 .label-block { display: grid; gap: 6px; align-content: start; }
 .label-block b { font-weight: 400; font-size: 15px; letter-spacing: -0.01em; }
 .reveal { font-size: clamp(28px, 3.3vw, 46px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 450; max-width: 21ch; }
-.reveal span { color: rgba(241,242,242,.16); transition: color .25s linear; }
-.reveal span.lit { color: var(--ink); }
+.reveal span { color: rgba(241,242,242,.16); }
 @media (max-width: 760px) { .ov-grid { grid-template-columns: 1fr; gap: 20px; } }
 
-.feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 1040px; margin: 14vh auto 0; }
+.feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 1040px; margin: 0 auto; }
 .feat { --mx: 50%; --my: 0%; position: relative; min-width: 0; border-radius: 20px; border: 1px solid rgba(255,255,255,0.07); padding: 14px 14px 22px; display: grid; grid-template-rows: auto 1fr; gap: 24px; overflow: hidden;
   background: radial-gradient(380px circle at var(--mx) var(--my), rgba(255,90,31,0.10), transparent 60%), linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.012));
   transition: border-color .35s, transform .5s cubic-bezier(.2,.7,.2,1); }
@@ -331,10 +332,12 @@ footer { position: relative; z-index: 3; background: var(--bg); border-top: 1px 
   </section>
 
   <section class="overview gutter" id="overview">
+    <div class="ov-pin" id="ov-pin"><div class="ov-sticky">
     <div class="ov-grid">
       <div class="label-block"><span class="eyebrow">Overview</span><b>Impulse lattice</b></div>
       <p class="reveal" id="reveal">Impulse is a 3D-printed lattice that forms a drone's propeller guards and underside. When the drone falls, it squashes and absorbs the hit, in the lowest few meters where a parachute has no room to open.</p>
     </div>
+    </div></div>
     <div class="feats">
       <article class="feat">
         <div class="viz">
@@ -596,14 +599,17 @@ footer { position: relative; z-index: 3; background: var(--bg); border-top: 1px 
   g.innerHTML = h;
 })();
 (() => {
-  const el = document.getElementById('reveal');
+  const el = document.getElementById('reveal'), pin = document.getElementById('ov-pin');
   el.innerHTML = el.textContent.trim().split(/\s+/).map(w => `<span>${w}</span>`).join(' ');
-  const words = [...el.children];
+  const words = [...el.children], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = -1;
   const update = () => {
-    const r = el.getBoundingClientRect();
-    const t = Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.35)));
-    const n = Math.round(t * words.length);
-    words.forEach((w, i) => w.classList.toggle('lit', i < n));
+    const r = pin.getBoundingClientRect();
+    // starts lighting as the text settles in the middle; fully lit by 65% of the pinned scroll, then holds
+    const t = still ? 1 : Math.min(1, Math.max(0, (-r.top + innerHeight * 0.15) / ((r.height - innerHeight) * 0.65 + innerHeight * 0.15)));
+    const n = t * (words.length + 2);
+    if (Math.abs(n - last) < 0.01) return; last = n;
+    words.forEach((w, i) => { const a = Math.min(1, Math.max(0, n - i)); w.style.color = `rgba(241,242,242,${(0.16 + 0.84 * a).toFixed(3)})`; });
   };
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
 })();
